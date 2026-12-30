@@ -327,8 +327,8 @@ body{display:flex;align-items:center;justify-content:center;height:100vh;height:
 @supports not (translate:0){#turnNote{transform:translate(-50%,-50%)}}
 #helan-app.hand .stopped .he-util button{color:#ffdea4}
 #helan-app.hand .he-key[data-c=burst][data-full="0"]{background:#18382dc2;border-color:#ffe6a29e}
-#helan-app.hand .he-key[data-c=wave]{bottom:calc(var(--u)*.26);background:radial-gradient(circle at 52% 26%,#de7025cf,#a93418e8)}
-#helan-app.hand .he-key[data-c=burst]{bottom:calc(var(--u)*1.01)}
+#helan-app.hand .he-key[data-c=wave]{bottom:calc(var(--u)*.15);background:radial-gradient(circle at 52% 26%,#de7025cf,#a93418e8)}
+#helan-app.hand .he-key[data-c=burst]{bottom:calc(var(--u)*1.32);right:calc(var(--u)*.96)}
 #helan-app.hand .he-overlay{z-index:2}
 #helan-app.hand .he-pick{min-height:44px}
 #helan-app.hand .he-message{bottom:max(9px,calc(var(--sh)*.034))}
@@ -1574,13 +1574,15 @@ function whip(s){
   for(let i=0;i<=n;i++){
     const t=i/n,sw=sin(PI*t),tw=sin(t*7.3-u*13.4),bend=sin(u*PI*2);
     let x=lerp(ax,s.x,t)-k*sw*(1-min(1,far/154))*76*(1-tw*.49);
-    let y=lerp(ay,s.y,t)+sw*((s.back?-1:1)*33+tw*26+39*bend);
+    let y=lerp(ay,s.y,t)+sw*((s.back?-1:1)*29+tw*23+31*bend);
     if(t>.66&&wound>0){
       const a=(t-.66)/.34*tau;
       x-=k*(1-cos(a))*29*wound;y+=sin(a)*37*wound
     }
-    pathPts.push(x,ground-y);second.push(x,ground-y+5*sin(t*14-u*23));
-    if(i%4===1&&i>1&&i<n-1)leafBlade(x,ground-y,k*(.42+tw*.47)+(i%8>4?PI:0),.52+.42*sw,s.enhanced)
+    // 贴近地面时压缩向下的弯曲幅度，保持鞭梢和手之间的弧线连续。
+    if(y<27)y=10+17*Math.exp((y-27)/17);
+    pathPts.push(x,ground-y);second.push(x,ground-y+4*sin(t*14-u*23));
+    if(i%4===1&&i>1&&i<n-1)leafBlade(x,ground-y,k*(.42+tw*.47)+(i%8>4&&y>38?PI:0),.52+.42*sw,s.enhanced)
   }
   curl(pathPts,'#103f2b',11);curl(pathPts,s.enhanced?'#9cdd27':'#67bc36',7);curl(second,'#f7ff9a',2);
   at(s.x,ground-s.y,k,1,-.37+u*1.67);
