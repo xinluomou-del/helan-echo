@@ -1658,7 +1658,11 @@ function powerUp(){
 function takeNote(n){
   if(earned(1)&&++stats.leaves%8===0&&hp<4){hp++;cue('ready',.67);effect('score',hero.x,hero.z+110,.6,{msg:'山野祝福 +1'})}
   n.got=true;points+=30;found++;cue('pick',.67,1+(found%4)*.075);
-  effect('score',n.x,n.y+10,.46,{msg:'+30'});powerUp()
+  // 一串音符只显示一份小计，每一枚的加分和充能仍然独立。
+  const last=fx.find(p=>p.noteSum&&p.t<.28);
+  if(last){last.noteSum+=30;last.msg='+'+last.noteSum;last.x=n.x;last.y=n.y;last.t=0}
+  else effect('score',n.x,n.y,.49,{msg:'+30',noteSum:30});
+  powerUp()
 }
 function takeHit(dir){
   const j=hero;
@@ -2022,6 +2026,22 @@ function routeArt(){
   }
   for(const n of notes)if(!n.got&&onScreen(n.x,24))drawNote(n)
 }
+// 拾取分数放在身后。高空状态将过近的提示移至侧面，给脸和前方预警留出视野。
+function scoreSpot(p,u){
+  const x=hero.x,z=hero.z,dir=hero.face,left=camera,right=camera+viewW;
+  const margin=p.noteSum?33:min(89,16+p.msg.length*10),ceiling=(ground+rise)/zoom-(bossZone?106:62)/zoom;
+  const f=p.noteSum?z+65+18*u:p.y+20+42*u;
+  let px=p.noteSum?x-dir*(78+15*u):clamp(p.x,left+margin,right-margin),py=min(ceiling,f);
+  if(!p.noteSum&&abs(px-x)<margin+55&&py>z-7&&py<z+119){
+    if(ceiling>=z+120)py=z+120+min(19*u,ceiling-z-120);
+    else px=x+dir*(margin+57)
+  }
+  px=clamp(px,left+margin,right-margin);
+  if(abs(px-x)<margin+44&&py<z+115&&py>z-7){
+    const side=x-left>right-x?-1:1;px=x+side*(margin+53)
+  }
+  return [px,py]
+}
 function renderFX(p){
   const u=clamp(p.t/p.life,0,1),f=1-u;
   if(p.kind==='ripple'||p.kind==='print'){aliveFX(p,u,f);return}
@@ -2054,7 +2074,10 @@ function renderFX(p){
       if(!lite)spire(-22*p.dir,0,25,46*h,p.dir);
       break
     }
-    case 'score':caption(p.msg,clamp(p.x,camera+72,camera+viewW-72)-p.x,-18-48*u,21,'#fff6a3','#54220f');break;
+    case 'score':{
+      const a=scoreSpot(p,u);
+      caption(p.msg,a[0]-p.x,p.y-a[1],p.noteSum?18:21,p.noteSum?'#fff3a7':'#fff6a3','#54220f');break
+    }
     case 'cloud':case 'dust':
       if(p.air)oval(0,0,21+u*39,8+12*u,null,'#ffe699',3);
       for(let i=0;i<5;i++)disk((p.dir||(-1)**i)*(20+i*9)*u,-(6+i*4)*sin(PI*u),2+f*7,'#ffe6b09e');break;
